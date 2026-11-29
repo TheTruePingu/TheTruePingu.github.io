@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sydney (Fort Denison) Tide Chart &amp; Lunar Phase Calendar — December 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --surface-hover: #e2e8f0;
+      --accent-bg: #dbeafe;
+      --amber-bg: #fef3c7;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --grid: #e2e8f0;
+      --cobalt: #1d4ed8;
+      --teal: #0e7490;
+      --amber: #b45309;
+      --moon-lit: #f59e0b;
+      --moon-dark: #1e293b;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.07);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-dim: #1e293b;
+      --surface-hover: #334155;
+      --accent-bg: #1e3a8a;
+      --amber-bg: #451a03;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --grid: #1e293b;
+      --cobalt: #60a5fa;
+      --teal: #38bdf8;
+      --amber: #fbbf24;
+      --moon-lit: #fbbf24;
+      --moon-dark: #0f172a;
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 36px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      line-height: 1.45;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .page-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-dim);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.is-active {
+      background: var(--cobalt);
+      color: #ffffff;
+    }
+    [data-theme="dark"] .seg-btn.is-active {
+      color: #0b1120;
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .theme-btn:hover { background: var(--surface-hover); }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chart-box {
+      position: relative;
+      height: 310px;
+      width: 100%;
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .divider {
+      height: 1px;
+      background: var(--grid);
+      margin: 2px 0;
+    }
+    .lunar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .lunar-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .lunar-hint {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .lunar-grid {
+      display: grid;
+      grid-template-columns: repeat(31, minmax(0, 1fr));
+      width: 100%;
+      align-items: start;
+    }
+    .moon-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .moon-cell:hover { background: var(--surface-hover); }
+    .moon-cell.is-major { background: var(--surface-dim); }
+    .moon-cell.is-selected { background: var(--accent-bg); }
+    .moon-day {
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-height: 14px;
+    }
+    .moon-cell.is-major .moon-day,
+    .moon-cell.is-selected .moon-day {
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .phase-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .phase-card {
+      background: var(--surface-dim);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .phase-card:hover { background: var(--surface-hover); }
+    .phase-card.is-selected {
+      background: var(--accent-bg);
+      border-color: var(--cobalt);
+    }
+    .phase-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .phase-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .phase-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .readout-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      box-shadow: var(--shadow);
+    }
+    .readout-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .readout-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .tide-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .tide-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-dim);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+    .tide-pill.is-alert {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+      font-weight: 700;
+    }
+
+    footer {
+      margin-top: 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    footer a {
+      color: var(--cobalt);
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 760px) {
+      .phase-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chart-box { height: 250px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="header-bar">
+      <div>
+        <h1>Australian Coastal Tide Chart &amp; Lunar Phase Calendar — Sydney (Fort Denison), NSW</h1>
+        <p class="subtitle">December 2026 &middot; Heights in metres above Lowest Astronomical Tide &middot; Times in AEDT (UTC+11)</p>
+      </div>
+      <div class="controls-row">
+        <div class="seg-group" role="group" aria-label="Tide display mode">
+          <button type="button" class="seg-btn is-active" data-mode="envelope">Daily Envelope</button>
+          <button type="button" class="seg-btn" data-mode="wave">Semi-Diurnal Wave</button>
+        </div>
+        <button type="button" class="theme-btn" id="theme-toggle">Dark Mode</button>
+      </div>
+    </div>
+
+    <div class="stage-card">
+      <div class="chart-box">
+        <canvas id="tide-chart"></canvas>
+      </div>
+
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-dot" style="background: var(--cobalt);"></span>Daily Highest High Tide (m)</span>
+        <span class="legend-item"><span class="legend-dot" style="background: var(--teal);"></span>Daily Lowest Low Tide (m)</span>
+        <span class="legend-item"><span class="legend-dot" style="background: var(--amber);"></span>BOM Alert Threshold (1.7 m+ / &le; 0.3 m)</span>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="lunar-header">
+        <span class="lunar-title">Lunar Phase Calendar — Southern Hemisphere View (Waxing lit on left, waning on right)</span>
+        <span class="lunar-hint">Click any day to inspect BOM tide times</span>
+      </div>
+      <div id="lunar-grid" class="lunar-grid" aria-label="Daily lunar phases for December 2026"></div>
+      <div id="phase-row" class="phase-row"></div>
+    </div>
+
+    <div class="readout-grid" id="day-readout"></div>
+
+    <footer>
+      <strong>Sources:</strong>
+      Tidal predictions calculated by the
+      <a href="https://www.bom.gov.au/oceanography/projects/ntc/nsw_tide_tables.shtml" target="_blank" rel="noopener noreferrer">Bureau of Meteorology Tidal Unit</a>
+      for Sydney (Fort Denison, 33&deg;51'S 151&deg;13'E), published in Transport for NSW
+      <a href="https://www.marinerescuelakemacquarie.com.au/wp-content/uploads/2026/03/tide-tables-2026-2027-for-nsw.pdf" target="_blank" rel="noopener noreferrer"><em>NSW Tides 2026&ndash;2027</em></a>.
+      Lunar phase dates and Sydney AEDT times via
+      <a href="https://www.timeanddate.com/moon/phases/australia/sydney" target="_blank" rel="noopener noreferrer">timeanddate.com (Sydney Moon Phases 2026)</a>.
+      Predictions assume average meteorological conditions; actual heights may vary with barometric pressure and wind.
+    </footer>
+  </div>
+
+  <script>
+    const TIDE_DAYS = [
+      { d: 1,  dow: 'Tue', major: 'Last Quarter',    majorTime: '5:08 pm AEDT',  tides: [['02:49',1.36,'H'],['08:27',0.65,'L'],['14:45',1.64,'H'],['21:32',0.44,'L']] },
+      { d: 2,  dow: 'Wed', major: '',                majorTime: '',              tides: [['03:50',1.41,'H'],['09:39',0.67,'L'],['15:49',1.52,'H'],['22:23',0.48,'L']] },
+      { d: 3,  dow: 'Thu', major: '',                majorTime: '',              tides: [['04:48',1.48,'H'],['10:52',0.66,'L'],['16:52',1.43,'H'],['23:10',0.51,'L']] },
+      { d: 4,  dow: 'Fri', major: '',                majorTime: '',              tides: [['05:40',1.55,'H'],['12:00',0.63,'L'],['17:52',1.36,'H'],['23:53',0.53,'L']] },
+      { d: 5,  dow: 'Sat', major: '',                majorTime: '',              tides: [['06:28',1.63,'H'],['13:00',0.58,'L'],['18:45',1.32,'H']] },
+      { d: 6,  dow: 'Sun', major: '',                majorTime: '',              tides: [['00:34',0.55,'L'],['07:12',1.69,'H'],['13:51',0.52,'L'],['19:35',1.30,'H']] },
+      { d: 7,  dow: 'Mon', major: '',                majorTime: '',              tides: [['01:13',0.56,'L'],['07:51',1.74,'H'],['14:34',0.48,'L'],['20:20',1.29,'H']] },
+      { d: 8,  dow: 'Tue', major: '',                majorTime: '',              tides: [['01:50',0.58,'L'],['08:30',1.77,'H'],['15:14',0.44,'L'],['21:01',1.29,'H']] },
+      { d: 9,  dow: 'Wed', major: 'New Moon',        majorTime: '11:51 am AEDT', tides: [['02:27',0.59,'L'],['09:06',1.79,'H'],['15:51',0.42,'L'],['21:41',1.29,'H']] },
+      { d: 10, dow: 'Thu', major: '',                majorTime: '',              tides: [['03:04',0.60,'L'],['09:43',1.79,'H'],['16:28',0.42,'L'],['22:19',1.29,'H']] },
+      { d: 11, dow: 'Fri', major: '',                majorTime: '',              tides: [['03:42',0.61,'L'],['10:19',1.78,'H'],['17:04',0.43,'L'],['22:58',1.28,'H']] },
+      { d: 12, dow: 'Sat', major: '',                majorTime: '',              tides: [['04:20',0.63,'L'],['10:56',1.76,'H'],['17:42',0.46,'L'],['23:37',1.27,'H']] },
+      { d: 13, dow: 'Sun', major: '',                majorTime: '',              tides: [['05:00',0.65,'L'],['11:33',1.72,'H'],['18:20',0.48,'L']] },
+      { d: 14, dow: 'Mon', major: '',                majorTime: '',              tides: [['00:19',1.26,'H'],['05:43',0.68,'L'],['12:12',1.66,'H'],['19:01',0.51,'L']] },
+      { d: 15, dow: 'Tue', major: '',                majorTime: '',              tides: [['01:04',1.27,'H'],['06:30',0.71,'L'],['12:53',1.59,'H'],['19:44',0.52,'L']] },
+      { d: 16, dow: 'Wed', major: '',                majorTime: '',              tides: [['01:54',1.29,'H'],['07:23',0.75,'L'],['13:39',1.52,'H'],['20:28',0.53,'L']] },
+      { d: 17, dow: 'Thu', major: 'First Quarter',   majorTime: '4:42 pm AEDT',  tides: [['02:47',1.33,'H'],['08:25',0.77,'L'],['14:31',1.45,'H'],['21:14',0.54,'L']] },
+      { d: 18, dow: 'Fri', major: '',                majorTime: '',              tides: [['03:42',1.40,'H'],['09:33',0.76,'L'],['15:32',1.39,'H'],['22:01',0.53,'L']] },
+      { d: 19, dow: 'Sat', major: '',                majorTime: '',              tides: [['04:35',1.50,'H'],['10:46',0.70,'L'],['16:40',1.35,'H'],['22:51',0.53,'L']] },
+      { d: 20, dow: 'Sun', major: '',                majorTime: '',              tides: [['05:28',1.61,'H'],['11:57',0.61,'L'],['17:47',1.34,'H'],['23:43',0.51,'L']] },
+      { d: 21, dow: 'Mon', major: '',                majorTime: '',              tides: [['06:19',1.74,'H'],['13:00',0.49,'L'],['18:50',1.35,'H']] },
+      { d: 22, dow: 'Tue', major: '',                majorTime: '',              tides: [['00:34',0.49,'L'],['07:12',1.87,'H'],['13:59',0.36,'L'],['19:51',1.37,'H']] },
+      { d: 23, dow: 'Wed', major: '',                majorTime: '',              tides: [['01:28',0.47,'L'],['08:04',1.98,'H'],['14:53',0.25,'L'],['20:48',1.40,'H']] },
+      { d: 24, dow: 'Thu', major: 'Super Full Moon', majorTime: '12:28 pm AEDT', tides: [['02:21',0.44,'L'],['08:58',2.07,'H'],['15:46',0.18,'L'],['21:44',1.42,'H']] },
+      { d: 25, dow: 'Fri', major: '',                majorTime: '',              tides: [['03:15',0.43,'L'],['09:51',2.11,'H'],['16:38',0.15,'L'],['22:37',1.43,'H']] },
+      { d: 26, dow: 'Sat', major: '',                majorTime: '',              tides: [['04:10',0.42,'L'],['10:44',2.10,'H'],['17:30',0.17,'L'],['23:30',1.44,'H']] },
+      { d: 27, dow: 'Sun', major: '',                majorTime: '',              tides: [['05:06',0.44,'L'],['11:35',2.03,'H'],['18:20',0.22,'L']] },
+      { d: 28, dow: 'Mon', major: '',                majorTime: '',              tides: [['00:24',1.44,'H'],['06:03',0.49,'L'],['12:27',1.90,'H'],['19:09',0.30,'L']] },
+      { d: 29, dow: 'Tue', major: '',                majorTime: '',              tides: [['01:18',1.45,'H'],['07:02',0.55,'L'],['13:18',1.74,'H'],['19:57',0.38,'L']] },
+      { d: 30, dow: 'Wed', major: '',                majorTime: '',              tides: [['02:14',1.46,'H'],['08:04',0.62,'L'],['14:12',1.56,'H'],['20:44',0.47,'L']] },
+      { d: 31, dow: 'Thu', major: 'Last Quarter',    majorTime: '31 Dec',        tides: [['03:10',1.48,'H'],['09:13',0.68,'L'],['15:10',1.40,'H'],['21:30',0.55,'L']] }
+    ];
+
+    const SYNODIC = 29.53059;
+    const NEW_MOON_DAY = 9.494;
+
+    TIDE_DAYS.forEach(item => {
+      const highs = item.tides.filter(t => t[2] === 'H').map(t => t[1]);
+      const lows = item.tides.filter(t => t[2] === 'L').map(t => t[1]);
+      item.maxHigh = Math.max(...highs);
+      item.minLow = Math.min(...lows);
+      item.range = +(item.maxHigh - item.minLow).toFixed(2);
+      const rawPhase = ((item.d + 0.5 - NEW_MOON_DAY) % SYNODIC + SYNODIC) % SYNODIC / SYNODIC;
+      item.phase = rawPhase;
+      item.illum = Math.round(((1 - Math.cos(2 * Math.PI * rawPhase)) / 2) * 100);
+      if (item.major) item.phaseName = item.major;
+      else if (rawPhase < 0.25) item.phaseName = 'Waxing Crescent';
+      else if (rawPhase < 0.5) item.phaseName = 'Waxing Gibbous';
+      else if (rawPhase < 0.75) item.phaseName = 'Waning Gibbous';
+      else item.phaseName = 'Waning Crescent';
+
+      if (item.d >= 23 && item.d <= 27) item.regime = 'Perigean Spring (King Tide)';
+      else if (item.d >= 8 && item.d <= 12) item.regime = 'New Moon Spring Tide';
+      else if ((item.d >= 1 && item.d <= 4) || (item.d >= 16 && item.d <= 19) || item.d === 31) item.regime = 'Neap Tide Window';
+      else item.regime = 'Transitional Tide';
+    });
+
+    const WAVE_POINTS = [];
+    TIDE_DAYS.forEach(day => {
+      day.tides.forEach(([tm, h, type]) => {
+        const [hh, mm] = tm.split(':').map(Number);
+        WAVE_POINTS.push({ x: +(day.d + (hh + mm / 60) / 24).toFixed(3), y: h, day: day.d, time: tm, type });
+      });
+    });
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function makeMoonSvg(phase, size, isMajor) {
+      const r = size / 2 - 1.6;
+      const cx = size / 2;
+      const cy = size / 2;
+      const darkFill = cssVar('--moon-dark');
+      const litFill = cssVar('--moon-lit');
+      const strokeCol = isMajor ? cssVar('--cobalt') : cssVar('--muted');
+      const sw = isMajor ? 1.7 : 0.9;
+      let litPath = '';
+      if (phase > 0.02 && phase < 0.98) {
+        if (phase >= 0.48 && phase <= 0.52) {
+          litPath = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${litFill}"/>`;
+        } else if (phase < 0.5) {
+          const k = Math.cos(2 * Math.PI * phase);
+          const rx = Math.abs(k) * r;
+          const sweepInner = k > 0 ? 0 : 1;
+          litPath = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z" fill="${litFill}"/>`;
+        } else {
+          const k = Math.cos(2 * Math.PI * phase);
+          const rx = Math.abs(k) * r;
+          const sweepInner = k < 0 ? 0 : 1;
+          litPath = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z" fill="${litFill}"/>`;
+        }
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="${darkFill}"/>
+        ${litPath}
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${strokeCol}" stroke-width="${sw}"/>
+      </svg>`;
+    }
+
+    let mode = 'envelope';
+    let selectedDay = 25;
+    let chart = null;
+
+    function syncLunarAlignment() {
+      const grid = document.getElementById('lunar-grid');
+      if (!chart || !chart.chartArea || !grid) return;
+      grid.style.paddingLeft = Math.max(0, Math.round(chart.chartArea.left)) + 'px';
+      grid.style.paddingRight = Math.max(0, Math.round(chart.width - chart.chartArea.right)) + 'px';
+    }
+
+    function renderLunarCalendar() {
+      const grid = document.getElementById('lunar-grid');
+      const showNums = new Set([1, 5, 9, 13, 17, 21, 24, 28, 31]);
+      grid.innerHTML = TIDE_DAYS.map(item => {
+        const isMajor = Boolean(item.major);
+        const isSel = item.d === selectedDay;
+        return `<div class="moon-cell ${isMajor ? 'is-major' : ''} ${isSel ? 'is-selected' : ''}" data-day="${item.d}" role="button" tabindex="0" title="Dec ${item.d}: ${item.phaseName} (${item.illum}%)">
+          ${makeMoonSvg(item.phase, 19, isMajor)}
+          <span class="moon-day">${showNums.has(item.d) ? item.d : ''}</span>
+        </div>`;
+      }).join('');
+
+      grid.querySelectorAll('.moon-cell').forEach(el => {
+        el.addEventListener('click', () => selectDay(Number(el.dataset.day)));
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectDay(Number(el.dataset.day)); }
+        });
+      });
+
+      const majors = TIDE_DAYS.filter(d => d.major);
+      const row = document.getElementById('phase-row');
+      row.innerHTML = majors.map(item => `
+        <div class="phase-card ${item.d === selectedDay ? 'is-selected' : ''}" data-day="${item.d}" role="button" tabindex="0">
+          ${makeMoonSvg(item.phase, 24, true)}
+          <div class="phase-text">
+            <span class="phase-name">${item.major}</span>
+            <span class="phase-meta">Dec ${item.d} &middot; ${item.maxHigh.toFixed(2)} m</span>
+          </div>
+        </div>
+      `).join('');
+
+      row.querySelectorAll('.phase-card').forEach(el => {
+        el.addEventListener('click', () => selectDay(Number(el.dataset.day)));
+      });
+    }
+
+    function renderReadout() {
+      const item = TIDE_DAYS[selectedDay - 1];
+      const pills = item.tides.map(([tm, h, type]) => {
+        const alert = h >= 1.7 || h <= 0.3;
+        return `<span class="tide-pill ${alert ? 'is-alert' : ''}">${type === 'H' ? 'High' : 'Low'} ${tm} &middot; ${h.toFixed(2)} m</span>`;
+      }).join('');
+
+      document.getElementById('day-readout').innerHTML = `
+        <div class="readout-card">
+          <span class="readout-label">Selected Date</span>
+          <span class="readout-value">${item.dow}, ${item.d} December 2026</span>
+          <span class="readout-sub">${item.regime}</span>
+        </div>
+        <div class="readout-card">
+          <span class="readout-label">Daily Tidal Range</span>
+          <span class="readout-value">${item.range.toFixed(2)} m</span>
+          <span class="readout-sub">Max ${item.maxHigh.toFixed(2)} m / Min ${item.minLow.toFixed(2)} m</span>
+        </div>
+        <div class="readout-card">
+          <span class="readout-label">Lunar Phase (Sydney)</span>
+          <span class="readout-value">${item.phaseName}</span>
+          <span class="readout-sub">${item.majorTime ? item.majorTime + ' &middot; ' : ''}${item.illum}% illuminated</span>
+        </div>
+        <div class="readout-card" style="grid-column: 1 / -1;">
+          <span class="readout-label">BOM Fort Denison Predictions (AEDT)</span>
+          <div class="tide-pills">${pills}</div>
+        </div>
+      `;
+    }
+
+    function selectDay(d) {
+      selectedDay = d;
+      renderLunarCalendar();
+      renderReadout();
+      if (chart) chart.draw();
+    }
+
+    function renderChart() {
+      const cobalt = cssVar('--cobalt');
+      const teal = cssVar('--teal');
+      const amber = cssVar('--amber');
+      const ink = cssVar('--ink');
+      const muted = cssVar('--muted');
+      const grid = cssVar('--grid');
+      const surface = cssVar('--surface');
+
+      Chart.defaults.animation.duration = 0;
+      Chart.defaults.color = muted;
+
+      const guidesPlugin = {
+        id: 'guides',
+        beforeDatasetsDraw(c) {
+          const { ctx, chartArea, scales } = c;
+          if (!chartArea) return;
+          ctx.save();
+          ctx.strokeStyle = grid;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 4]);
+          [1, 9, 17, 24, 31].forEach(d => {
+            const x = mode === 'envelope' ? scales.x.getPixelForValue(d - 1) : scales.x.getPixelForValue(d + 0.5);
+            ctx.beginPath();
+            ctx.moveTo(x, chartArea.top);
+            ctx.lineTo(x, chartArea.bottom);
+            ctx.stroke();
+          });
+
+          const selX = mode === 'envelope' ? scales.x.getPixelForValue(selectedDay - 1) : scales.x.getPixelForValue(selectedDay + 0.5);
+          ctx.setLineDash([]);
+          ctx.strokeStyle = cobalt;
+          ctx.lineWidth = 1.6;
+          ctx.globalAlpha = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(selX, chartArea.top);
+          ctx.lineTo(selX, chartArea.bottom);
+          ctx.stroke();
+
+          ctx.strokeStyle = amber;
+          ctx.lineWidth = 1;
+          ctx.globalAlpha = 0.7;
+          ctx.setLineDash([4, 4]);
+          [1.7, 0.3].forEach(val => {
+            const y = scales.y.getPixelForValue(val);
+            ctx.beginPath();
+            ctx.moveTo(chartArea.left, y);
+            ctx.lineTo(chartArea.right, y);
+            ctx.stroke();
+          });
+          ctx.restore();
+        },
+        afterLayout() { syncLunarAlignment(); }
+      };
+
+      const ctx = document.getElementById('tide-chart').getContext('2d');
+      if (chart) chart.destroy();
+
+      if (mode === 'envelope') {
+        chart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: TIDE_DAYS.map(d => 'Dec ' + d.d),
+            datasets: [
+              {
+                label: 'Highest High Tide (m)',
+                data: TIDE_DAYS.map(d => d.maxHigh),
+                borderColor: cobalt,
+                backgroundColor: cobalt + '20',
+                borderWidth: 2.4,
+                tension: 0.35,
+                fill: '+1',
+                clip: false,
+                pointRadius: TIDE_DAYS.map(d => d.maxHigh >= 1.7 ? 4 : 2.5),
+                pointBackgroundColor: TIDE_DAYS.map(d => d.maxHigh >= 1.7 ? amber : cobalt),
+                pointBorderWidth: 0
+              },
+              {
+                label: 'Lowest Low Tide (m)',
+                data: TIDE_DAYS.map(d => d.minLow),
+                borderColor: teal,
+                backgroundColor: 'transparent',
+                borderWidth: 2.2,
+                tension: 0.35,
+                fill: false,
+                clip: false,
+                pointRadius: TIDE_DAYS.map(d => d.minLow <= 0.3 ? 4 : 2.5),
+                pointBackgroundColor: TIDE_DAYS.map(d => d.minLow <= 0.3 ? amber : teal),
+                pointBorderWidth: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            onClick: (evt, elems) => { if (elems && elems.length) selectDay(elems[0].index + 1); },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: surface,
+                titleColor: ink,
+                bodyColor: muted,
+                borderColor: grid,
+                borderWidth: 1,
+                callbacks: {
+                  title: items => {
+                    const day = TIDE_DAYS[items[0].dataIndex];
+                    return `${day.dow} ${day.d} Dec 2026 — ${day.phaseName}`;
+                  },
+                  afterBody: items => {
+                    const day = TIDE_DAYS[items[0].dataIndex];
+                    return `Daily Range: ${day.range.toFixed(2)} m (${day.regime})`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: {
+                  color: muted,
+                  autoSkip: false,
+                  callback: (val, idx) => [1, 5, 9, 13, 17, 21, 24, 28, 31].includes(idx + 1) ? String(idx + 1) : ''
+                }
+              },
+              y: {
+                min: 0,
+                max: 2.3,
+                grid: { color: grid },
+                ticks: { maxTicksLimit: 5, color: muted, callback: v => v.toFixed(1) + ' m' }
+              }
+            }
+          },
+          plugins: [guidesPlugin]
+        });
+      } else {
+        chart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            datasets: [{
+              label: 'Predicted Tide Height (m)',
+              data: WAVE_POINTS,
+              borderColor: cobalt,
+              backgroundColor: cobalt + '18',
+              borderWidth: 1.8,
+              tension: 0.4,
+              fill: 'origin',
+              clip: false,
+              pointRadius: WAVE_POINTS.map(p => (p.y >= 1.7 || p.y <= 0.3) ? 2.8 : 0),
+              pointBackgroundColor: amber,
+              pointBorderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'nearest', axis: 'x', intersect: false },
+            onClick: (evt, elems) => {
+              if (elems && elems.length && WAVE_POINTS[elems[0].index]) selectDay(WAVE_POINTS[elems[0].index].day);
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: surface,
+                titleColor: ink,
+                bodyColor: muted,
+                borderColor: grid,
+                borderWidth: 1,
+                callbacks: {
+                  title: items => {
+                    const pt = items[0].raw;
+                    const day = TIDE_DAYS[pt.day - 1];
+                    return `${day.dow} ${pt.day} Dec · ${pt.time} AEDT`;
+                  },
+                  label: item => `${item.raw.type === 'H' ? 'High' : 'Low'} Tide: ${item.raw.y.toFixed(2)} m`
+                }
+              }
+            },
+            scales: {
+              x: {
+                type: 'linear',
+                min: 1,
+                max: 32,
+                grid: { display: false },
+                ticks: { stepSize: 1, color: muted, callback: v => [1, 5, 9, 13, 17, 21, 24, 28, 31].includes(v) ? String(v) : '' }
+              },
+              y: {
+                min: 0,
+                max: 2.3,
+                grid: { color: grid },
+                ticks: { maxTicksLimit: 5, color: muted, callback: v => v.toFixed(1) + ' m' }
+              }
+            }
+          },
+          plugins: [guidesPlugin]
+        });
+      }
+      syncLunarAlignment();
+    }
+
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        mode = btn.dataset.mode;
+        renderChart();
+      });
+    });
+
+    const themeBtn = document.getElementById('theme-toggle');
+    themeBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeBtn.textContent = isDark ? 'Dark Mode' : 'Light Mode';
+      renderChart();
+      renderLunarCalendar();
+    });
+
+    window.addEventListener('resize', syncLunarAlignment);
+    renderChart();
+    renderLunarCalendar();
+    renderReadout();
+  </script>
+</body>
+</html>

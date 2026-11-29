@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interactive Diagrams &amp; Visualisations Hub</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-dim: #f8fafc;
+      --surface-hover: #e2e8f0;
+      --accent-bg: #dbeafe;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --cobalt: #1d4ed8;
+      --cobalt-hover: #1e40af;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-dim: #1e293b;
+      --surface-hover: #334155;
+      --accent-bg: #1e3a8a;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --cobalt: #60a5fa;
+      --cobalt-hover: #93c5fd;
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 18px 48px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      line-height: 1.5;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .hub-wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+    .hub-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .hub-sub {
+      margin: 4px 0 0;
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .theme-btn:hover { background: var(--surface-hover); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .search-input {
+      flex: 1 1 260px;
+      max-width: 380px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--cobalt);
+    }
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .chip:hover { color: var(--ink); background: var(--surface-hover); }
+    .chip.is-active {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #ffffff;
+    }
+    [data-theme="dark"] .chip.is-active { color: #0b1120; }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .file-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .file-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--cobalt);
+    }
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+    .cat-pill {
+      background: var(--accent-bg);
+      color: var(--ink);
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .date-label {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+      flex-grow: 1;
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-dim);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--surface-hover);
+    }
+    .btn-primary {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      background: var(--cobalt);
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      transition: background 0.15s ease;
+    }
+    .btn-primary:hover { background: var(--cobalt-hover); }
+    [data-theme="dark"] .btn-primary { color: #0b1120; }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface-dim);
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-secondary:hover { background: var(--surface-hover); }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 32px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hub-wrap">
+    <header class="hub-header">
+      <div>
+        <h1>Interactive Diagrams &amp; Visualisations Hub</h1>
+        <p class="hub-sub">Select an interactive HTML resource below to open it directly, or copy its link for Google Slides.</p>
+      </div>
+      <button type="button" class="theme-btn" id="theme-toggle">Dark Mode</button>
+    </header>
+
+    <div class="toolbar">
+      <input type="search" id="search-box" class="search-input" placeholder="Search diagrams by title, topic, or filename..." aria-label="Search diagrams">
+      <div class="filter-chips" id="filter-chips" role="group" aria-label="Filter by subject"></div>
+    </div>
+
+    <main class="card-grid" id="card-grid"></main>
+
+    <footer>
+      <span id="count-label"></span>
+      <span>Hosted via GitHub Pages &middot; Relative paths enabled</span>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ADD NEW HTML FILES HERE
+    // Keep "file" as a relative path starting with "./" (e.g. "./my-chart.html"
+    // or "./diagrams/my-chart.html") so it always works on GitHub Pages.
+    // =========================================================================
+    const FILES = [
+      {
+        title: 'Sydney (Fort Denison) Tide Chart & Lunar Phase Calendar',
+        file: './sydney-dec2026-tide-lunar-diagram.html',
+        category: 'Earth & Space',
+        date: 'Dec 2026',
+        description: 'Official Bureau of Meteorology Fort Denison tide predictions aligned directly above a Southern Hemisphere lunar phase calendar, showing spring, neap, and king tides.',
+        tags: ['BOM Data', 'Tides', 'Lunar Phases', 'AEDT']
+      }
+      // Example for adding future HTML files:
+      // ,{
+      //   title: 'Projectile Motion Simulator',
+      //   file: './projectile-motion.html',
+      //   category: 'Physics',
+      //   date: '2026',
+      //   description: 'Interactive launch angle and velocity explorer for senior physics.',
+      //   tags: ['Kinematics', 'Vectors']
+      // }
+    ];
+
+    let activeCategory = 'All';
+    let searchQuery = '';
+
+    function getCategories() {
+      const cats = Array.from(new Set(FILES.map(f => f.category)));
+      return ['All', ...cats];
+    }
+
+    function renderChips() {
+      const root = document.getElementById('filter-chips');
+      root.innerHTML = getCategories().map(cat => `
+        <button type="button" class="chip ${cat === activeCategory ? 'is-active' : ''}" data-cat="${cat}">${cat}</button>
+      `).join('');
+      root.querySelectorAll('.chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat;
+          renderChips();
+          renderCards();
+        });
+      });
+    }
+
+    function copyFullUrl(relativePath, btnEl) {
+      const fullUrl = new URL(relativePath, window.location.href).href;
+      navigator.clipboard.writeText(fullUrl).then(() => {
+        const orig = btnEl.textContent;
+        btnEl.textContent = 'Copied!';
+        setTimeout(() => { btnEl.textContent = orig; }, 1600);
+      }).catch(() => {
+        window.prompt('Copy this link for Google Slides:', fullUrl);
+      });
+    }
+
+    function renderCards() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = FILES.filter(item => {
+        const matchCat = activeCategory === 'All' || item.category === activeCategory;
+        const haystack = [item.title, item.description, item.category, item.file, ...(item.tags || [])].join(' ').toLowerCase();
+        const matchSearch = !q || haystack.includes(q);
+        return matchCat && matchSearch;
+      });
+
+      const grid = document.getElementById('card-grid');
+      const countLabel = document.getElementById('count-label');
+      countLabel.textContent = `Showing ${filtered.length} of ${FILES.length} interactive resource${FILES.length === 1 ? '' : 's'}`;
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty-state">No diagrams match "${searchQuery}". Try clearing your search or selecting All.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item, idx) => `
+        <article class="file-card">
+          <div class="card-meta">
+            <span class="cat-pill">${item.category}</span>
+            <span class="date-label">${item.date}</span>
+          </div>
+          <h2 class="card-title">${item.title}</h2>
+          <p class="card-desc">${item.description}</p>
+          <div class="tag-row">
+            ${(item.tags || []).map(t => `<span class="tag">${t}</span>`).join('')}
+          </div>
+          <div class="card-actions">
+            <a class="btn-primary" href="${item.file}">Open Diagram</a>
+            <button type="button" class="btn-secondary" data-copy-idx="${idx}" title="Copy full GitHub Pages URL for Google Slides">Copy Link</button>
+          </div>
+        </article>
+      `).join('');
+
+      grid.querySelectorAll('[data-copy-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = filtered[Number(btn.dataset.copyIdx)];
+          if (item) copyFullUrl(item.file, btn);
+        });
+      });
+    }
+
+    // Theme persistence
+    const themeBtn = document.getElementById('theme-toggle');
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      themeBtn.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+      try { localStorage.setItem('hub-theme', theme); } catch (_) {}
+    }
+    const savedTheme = (() => { try { return localStorage.getItem('hub-theme'); } catch (_) { return null; } })();
+    if (savedTheme === 'dark') applyTheme('dark');
+
+    themeBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      applyTheme(isDark ? 'light' : 'dark');
+    });
+
+    document.getElementById('search-box').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      renderCards();
+    });
+
+    renderChips();
+    renderCards();
+  </script>
+</body>
+</html>

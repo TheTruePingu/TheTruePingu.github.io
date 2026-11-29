@@ -466,12 +466,12 @@
         } else if (phase < 0.5) {
           const k = Math.cos(2 * Math.PI * phase);
           const rx = Math.abs(k) * r;
-          const sweepInner = k > 0 ? 0 : 1;
+          const sweepInner = k > 0 ? 1 : 0;
           litPath = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z" fill="${litFill}"/>`;
         } else {
           const k = Math.cos(2 * Math.PI * phase);
           const rx = Math.abs(k) * r;
-          const sweepInner = k < 0 ? 0 : 1;
+          const sweepInner = k < 0 ? 1 : 0;
           litPath = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z" fill="${litFill}"/>`;
         }
       }

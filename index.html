@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TheTruePingu's Interactive and Script Hub</title>
+  <title>TheTruePingus Interactive and Script Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap');
+
     :root {
       --bg: #f1f5f9;
       --surface: #ffffff;
@@ -35,8 +37,11 @@
       --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
     }
 
-    * { box-sizing: border-box; }
-    html, body, button, input, select, textarea, svg {
+    *, *::before, *::after {
+      box-sizing: border-box;
+      font-family: "Lexend", sans-serif;
+    }
+    html, body {
       font-family: "Lexend", sans-serif;
     }
     body {
